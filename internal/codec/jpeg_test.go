@@ -63,7 +63,7 @@ func TestBandable(t *testing.T) {
 	}
 }
 
-// A jpeg-go budget refusal is a limit, not corruption (kleio parks them apart).
+// A jpeg-go budget refusal is a limit, not corruption (a caller parks them apart).
 func TestJPEGLimitIsNotCorrupt(t *testing.T) {
 	const w, h = 2048, 2048
 	// SOI, SOF2, SOS: a progressive frame with no entropy data. The row reader reserves

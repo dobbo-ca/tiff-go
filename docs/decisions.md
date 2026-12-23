@@ -11,7 +11,7 @@
 4. **LZW is written here**: TIFF's MSB-first, early-change variant is not what
    `compress/lzw` decodes. Old-style (LSB, pre-6.0) LZW is refused.
 5. **Zero `Limits` is safe.** Defaults: 10 000 IFDs, 178 956 970 pixels per IFD
-   (kleio's upload ceiling), 64 MiB per band.
+   (a consumer's upload ceiling), 64 MiB per band.
 6. **Strips never hit the band cap**: a strip is read a band of rows at a time.
 7. **Tiles buffer one tile row** (full image width by tile height) and refuse
    it above the band cap (`LimitError{Name: "band bytes"}`). A tile row over
