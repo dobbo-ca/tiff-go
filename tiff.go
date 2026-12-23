@@ -23,7 +23,7 @@ type LimitError = e.LimitError
 // Defaults applied to zero Limits fields.
 const (
 	DefaultMaxIFDs          = 10000
-	DefaultMaxPixels        = 178956970 // kleio's upload ceiling, per IFD
+	DefaultMaxPixels        = 178956970 // a consumer's upload ceiling, per IFD
 	DefaultMaxBandBytes     = 64 << 20
 	DefaultMaxMetadataBytes = 4 << 20
 )
