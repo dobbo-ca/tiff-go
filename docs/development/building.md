@@ -12,4 +12,4 @@ make test
 `make check` runs gofmt, vet (amd64 and arm64), golangci-lint and the race
 tests. `make fuzz` runs `FuzzTIFF` for 30 seconds. CI mints a read-only GitHub
 App token for the copies per job (`.github/workflows/ci.yml`); fork PRs get no
-token, so their copy-dependent jobs skip.
+token, so `/ci` fails on them until the reviewed commit is on a branch here.
