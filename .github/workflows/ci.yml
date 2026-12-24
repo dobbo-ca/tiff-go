@@ -1,10 +1,23 @@
 name: ci
-# push to main and pull_request only. Never pull_request_target: the App
+# push to main, pull_request and /ci (pr.yml). Never pull_request_target: the App
 # token below must not reach code from a fork.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: PR head to test (set by pr.yml)
+        type: string
+        required: true
+      fork:
+        description: fork PR, which gets no secrets
+        type: boolean
+        required: true
+    secrets:
+      CI_READ_APP_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -18,16 +31,24 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
 
   amd64:
-    if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # inputs.ref is set by /ci, where github.actor is the commenter and
+    # github.event.issue.user is the PR author.
+    if: ${{ inputs.ref != '' && !inputs.fork && github.event.issue.user.login != 'dependabot[bot]' || inputs.ref == '' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     env:
       CGO_ENABLED: 0
       GOPRIVATE: github.com/dobbo-ca/deflate-go,github.com/dobbo-ca/jpeg-go,github.com/dobbo-ca/jp2k-go,github.com/dobbo-ca/webp-go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
@@ -76,13 +97,18 @@ jobs:
         run: go test -run '^$' -fuzz '^FuzzTIFF$' -fuzztime 20s .
 
   arm64:
-    if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # inputs.ref is set by /ci, where github.actor is the commenter and
+    # github.event.issue.user is the PR author.
+    if: ${{ inputs.ref != '' && !inputs.fork && github.event.issue.user.login != 'dependabot[bot]' || inputs.ref == '' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04-arm
     env:
       CGO_ENABLED: 0
       GOPRIVATE: github.com/dobbo-ca/deflate-go,github.com/dobbo-ca/jpeg-go,github.com/dobbo-ca/jp2k-go,github.com/dobbo-ca/webp-go
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
