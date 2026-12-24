@@ -1,10 +1,6 @@
 name: ci
-# push to main, pull_request and /ci (pr.yml). Never pull_request_target: the App
-# token below must not reach code from a fork.
+# Runs only from /ci (pr.yml). The App token below must not reach code from a fork.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_call:
     inputs:
       ref:
@@ -37,8 +33,6 @@ jobs:
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
 
   amd64:
-    # inputs.ref is set by /ci.
-    if: ${{ inputs.ref != '' || github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     env:
       CGO_ENABLED: 0
@@ -54,7 +48,7 @@ jobs:
           # Private source must not reach the public repo's Actions cache.
           cache: false
       - id: app
-        if: ${{ vars.CI_READ_APP_ID != '' && !inputs.fork && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ vars.CI_READ_APP_ID != '' && !inputs.fork }}
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.CI_READ_APP_ID }}
@@ -76,7 +70,7 @@ jobs:
         # Tagging the copies under the dobbo-ca path removes the need.
         run: for i in 1 2 3; do go mod download && exit 0; sleep 2; done; exit 1
       - if: ${{ steps.app.outcome == 'skipped' }}
-        run: echo "::notice::private-module token not minted (no CI_READ_APP_ID, fork or Dependabot)"
+        run: echo "::notice::private-module token not minted (no CI_READ_APP_ID or fork)"
       - run: go build ./...
       - run: go vet ./...
       - name: vet arm64
@@ -96,8 +90,6 @@ jobs:
         run: go test -run '^$' -fuzz '^FuzzTIFF$' -fuzztime 20s .
 
   arm64:
-    # inputs.ref is set by /ci.
-    if: ${{ inputs.ref != '' || github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04-arm
     env:
       CGO_ENABLED: 0
@@ -112,7 +104,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - id: app
-        if: ${{ vars.CI_READ_APP_ID != '' && !inputs.fork && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ vars.CI_READ_APP_ID != '' && !inputs.fork }}
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.CI_READ_APP_ID }}
@@ -133,6 +125,6 @@ jobs:
         # Tagging the copies under the dobbo-ca path removes the need.
         run: for i in 1 2 3; do go mod download && exit 0; sleep 2; done; exit 1
       - if: ${{ steps.app.outcome == 'skipped' }}
-        run: echo "::notice::private-module token not minted (no CI_READ_APP_ID, fork or Dependabot)"
+        run: echo "::notice::private-module token not minted (no CI_READ_APP_ID or fork)"
       - run: go vet ./...
       - run: go test -count=1 ./...
