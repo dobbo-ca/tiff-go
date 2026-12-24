@@ -24,8 +24,8 @@ permissions:
 
 # Private dobbo-ca Go modules (deflate-go, jpeg-go) are fetched with a
 # short-lived GitHub App token minted per job. Hosted runners only (public
-# repo: never ARC). Jobs that need the copies skip on fork and Dependabot PRs,
-# which get no secrets; gofmt needs no module and still runs.
+# repo: never ARC). A fork PR gets no token, so /ci fails there instead of
+# passing untested code: push the reviewed commit to a branch here to test it.
 jobs:
   gofmt:
     runs-on: ubuntu-24.04
@@ -37,9 +37,8 @@ jobs:
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
 
   amd64:
-    # inputs.ref is set by /ci, where github.actor is the commenter and
-    # github.event.issue.user is the PR author.
-    if: ${{ inputs.ref != '' && !inputs.fork && github.event.issue.user.login != 'dependabot[bot]' || inputs.ref == '' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # inputs.ref is set by /ci.
+    if: ${{ inputs.ref != '' || github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     env:
       CGO_ENABLED: 0
@@ -55,7 +54,7 @@ jobs:
           # Private source must not reach the public repo's Actions cache.
           cache: false
       - id: app
-        if: ${{ vars.CI_READ_APP_ID != '' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ vars.CI_READ_APP_ID != '' && !inputs.fork && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.CI_READ_APP_ID }}
@@ -97,9 +96,8 @@ jobs:
         run: go test -run '^$' -fuzz '^FuzzTIFF$' -fuzztime 20s .
 
   arm64:
-    # inputs.ref is set by /ci, where github.actor is the commenter and
-    # github.event.issue.user is the PR author.
-    if: ${{ inputs.ref != '' && !inputs.fork && github.event.issue.user.login != 'dependabot[bot]' || inputs.ref == '' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # inputs.ref is set by /ci.
+    if: ${{ inputs.ref != '' || github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04-arm
     env:
       CGO_ENABLED: 0
@@ -114,7 +112,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - id: app
-        if: ${{ vars.CI_READ_APP_ID != '' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ vars.CI_READ_APP_ID != '' && !inputs.fork && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.CI_READ_APP_ID }}
